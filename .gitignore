@@ -1,6 +1,6 @@
 .env
 .env.*
-!.env.example
+!/.env.example
 .vercel/
 backend/.venv/
 backend/venv/
@@ -11,3 +11,5 @@ frontend/node_modules/
 frontend/dist/
 .vercel
 .env*
+!/.env.example
+!backend/.env.example

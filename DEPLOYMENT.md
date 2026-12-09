@@ -10,14 +10,37 @@ Dans **Vercel → Project → Settings → Environment Variables**, ajoutez :
 
 | Variable | Valeur |
 | --- | --- |
-| `DJANGO_SECRET_KEY` | Une clé aléatoire privée (voir ci-dessous) |
-| `DJANGO_DEBUG` | `False` |
-| `DATABASE_URL` | L'URL de connexion PostgreSQL fournie par votre hébergeur de base de données |
-| `ADMIN_LOGIN_EMAIL` | L'adresse e-mail unique autorisée à se connecter comme administrateur |
+| `DATABASE_URL` | **Obligatoire.** Exemple : `postgresql://<user>:<password>@<host>:5432/<database>?sslmode=require`. Encodez les caractères spéciaux du nom d'utilisateur/mot de passe en URL. |
+| `DJANGO_SECRET_KEY` | **Obligatoire.** Secret aléatoire généré localement avec la commande ci-dessous; jamais publié dans Git. |
+| `DJANGO_DEBUG` | À définir à `False` pour Production et Preview (valeur par défaut sûre sur Vercel). |
+| `ADMIN_LOGIN_EMAIL` | **Obligatoire pour la connexion admin.** Exemple de forme : `admin@example.com`; remplacez par l'adresse réelle du compte admin autorisé. |
+| `DJANGO_ALLOWED_HOSTS` | Facultatif. Hôtes personnalisés séparés par des virgules, par ex. `site.example.com,www.site.example.com`; Vercel ajoute ses domaines automatiquement. |
+| `CORS_ALLOWED_ORIGINS` | Facultatif si frontend et API partagent le domaine Vercel. Sinon, origines complètes, par ex. `https://site.example.com,https://www.site.example.com`. Les domaines Vercel sont ajoutés automatiquement. |
+| `CSRF_TRUSTED_ORIGINS` | Facultatif. Origines complètes séparées par des virgules, par ex. `https://site.example.com`, si des formulaires/admin utilisent un domaine distinct. |
+| `CORS_ALLOW_CREDENTIALS` | Facultatif; défaut `False`. Exemple `False`; ne mettre `True` que pour l'authentification par cookies entre origines différentes. |
+| `AI_API_KEY` | Facultatif; requis uniquement pour l'assistant IA. Exemple : clé du fournisseur ajoutée comme variable secrète Vercel, jamais au frontend. |
+| `AI_API_BASE_URL` | Facultatif; défaut et exemple `https://api.openai.com/v1`. |
+| `AI_MODEL` | Facultatif; défaut et exemple `gpt-4o-mini`. |
+| `AI_TIMEOUT_SECONDS` | Facultatif; défaut et exemple `45`. |
+| `DB_SSLMODE` | Facultatif; défaut et exemple `require` sur Vercel. Le paramètre `sslmode` de `DATABASE_URL` est prioritaire. |
+| `DB_CONN_MAX_AGE` | Facultatif; défaut et exemple `0` sur Vercel. |
+| `VITE_API_URL` | Facultatif, côté frontend; défaut et exemple `/api`, utilisé par les routes de `vercel.json`. N'y mettez aucun secret. |
+
+`DB_NAME`, `DB_ENGINE`, `DB_USER`, `DB_PASSWORD`, `DB_HOST` et `DB_PORT` ne
+sont qu'une configuration de secours pour PostgreSQL local; ne les ajoutez
+pas à Vercel lorsque `DATABASE_URL` est utilisé. `VERCEL`, `VERCEL_URL`,
+`VERCEL_PROJECT_PRODUCTION_URL` et `VERCEL_BRANCH_URL` sont fournis par
+Vercel. Le projet ne lit aucune variable de connexion courriel/SMTP.
 
 Ajoutez-les aux environnements Vercel concernés (**Production** et, si vous
-utilisez les déploiements de prévisualisation, **Preview**). Ne placez pas la
-clé secrète ni l'URL de base de données dans le dépôt ou dans le frontend.
+utilisez les déploiements de prévisualisation, **Preview**). L'erreur
+`PostgreSQL DATABASE_URL must be configured for production deployment` signifie
+que Vercel ne reçoit pas `DATABASE_URL` : ajoutez-la avant de relancer le build.
+Elle est nécessaire au chargement des paramètres Django lui-même, avant que
+les fonctions backend puissent démarrer. Ne placez pas de secrets dans le
+dépôt ou le frontend.
+Utilisez une base de test distincte pour **Preview**; ne faites pas pointer les
+déploiements de prévisualisation vers la base de production.
 
 Générez une clé localement avec :
 
@@ -36,15 +59,68 @@ reprend pas les nouvelles variables dans un déploiement déjà lancé.
 - `DJANGO_SECRET_KEY must be configured in Vercel Environment Variables` :
   ajoutez `DJANGO_SECRET_KEY` dans les paramètres Vercel. Cette variable est
   l'erreur rapportée dans les logs du déploiement.
-- `PostgreSQL DATABASE_URL must be configured for production deployment` :
-  ajoutez `DATABASE_URL` avec une URL PostgreSQL valide. C'est l'erreur
-  suivante que Django signalera si la clé est configurée mais que la base ne
-  l'est pas.
+- `DATABASE_URL must be configured in Vercel Environment Variables` :
+  ajoutez l'URL PostgreSQL dans Vercel → Project → Settings → Environment
+  Variables pour Production et Preview, puis relancez le déploiement.
+- `DATABASE_URL must be a valid PostgreSQL connection URL` :
+  vérifiez le schéma PostgreSQL, l'identifiant, le mot de passe, l'hôte, le
+  port et le nom de base. Encodez en pourcentage les caractères réservés dans
+  le nom d'utilisateur et le mot de passe (`@` → `%40`, `#` → `%23`, `/` →
+  `%2F`, `:` → `%3A`).
 
-Vercel fournit automatiquement les variables d'URL utilisées par Django pour
-les hôtes autorisés et les origines CSRF. Les migrations Django doivent être
-appliquées à la base de production avant que l'API puisse servir correctement
-les données.
+Vercel fournit automatiquement `VERCEL`, `VERCEL_URL`,
+`VERCEL_PROJECT_PRODUCTION_URL` et `VERCEL_BRANCH_URL`; Django s'en sert pour
+autoriser les hôtes, origines CORS et origines CSRF correspondants. Ne créez
+pas de variables Vercel manuelles pour ces valeurs de plateforme.
+
+Il n'y a pas de variables SMTP dans ce projet : Django utilise actuellement
+`django.core.mail.backends.console.EmailBackend`. Aucun envoi SMTP n'est
+configuré ou nécessaire au démarrage.
+
+`psycopg==3.3.10` et `psycopg-binary==3.3.10` sont déjà dans
+`backend/requirements.txt`; psycopg2 n'est pas utilisé et ne doit pas être
+ajouté. `Pillow` y est aussi requis par les champs `ImageField` du projet.
+Le parseur standard `urllib.parse` lit les URL
+PostgreSQL `postgres://` et `postgresql://`, décode les identifiants URL et
+transmet le paramètre `sslmode` à psycopg.
+
+Vercel construit le backend depuis `backend/`, y détecte `manage.py` et charge
+`config.wsgi:application`; `vercel.json` route `/api/` et `/admin/` vers Django
+et les autres chemins vers Vite. La base du message d'erreur est donc
+l'absence de `DATABASE_URL` dans les réglages Vercel, pas un format de route
+ou un pilote PostgreSQL manquant.
+
+### Appliquer les migrations en production
+
+N'exécutez pas `migrate` dans le build Vercel : le build est aussi lancé pour
+les previews et peut être parallèle ou annulé. Après avoir renseigné les
+variables et avant d'utiliser la base (ou après un déploiement qui ajoute une
+migration), installez d'abord les dépendances Python et récupérez les variables
+de Production localement :
+
+```bash
+cd backend
+python3 -m venv venv
+source venv/bin/activate
+pip install -r requirements.txt
+cd ..
+vercel env pull .env.vercel.production --environment=production
+cd backend
+python -c 'from dotenv import load_dotenv; load_dotenv("../.env.vercel.production"); from django.core.management import execute_from_command_line; execute_from_command_line(["manage.py", "migrate", "--noinput"])'
+```
+
+`.env.vercel.production` est ignoré par Git. Cette commande vise la base de
+production; vérifiez `DATABASE_URL` dans les paramètres Vercel et ne l'affichez
+pas dans un terminal partagé. Vérifiez ensuite avec
+`./venv/bin/python manage.py showmigrations`.
+
+### Fichiers statiques
+
+`STATIC_ROOT = BASE_DIR / "staticfiles"` est déjà configuré. Vercel exécute
+`collectstatic` pendant le build Django et sert les fichiers collectés depuis
+son CDN; WhiteNoise n'est pas nécessaire sur Vercel. Les fichiers téléversés
+par les utilisateurs (`MEDIA_ROOT`) ne sont pas un stockage persistant sur
+Vercel : utilisez un stockage objet si l'application doit conserver ces images.
 
 ## PostgreSQL local et migration depuis SQLite
 

@@ -65,7 +65,7 @@ def normalize_host(host):
 
 IS_VERCEL = env_bool("VERCEL", False)
 
-DEBUG = env_bool("DJANGO_DEBUG", not IS_VERCEL)
+DEBUG = env_bool("DJANGO_DEBUG", default=not IS_VERCEL)
 
 ADMIN_LOGIN_EMAIL = os.getenv("ADMIN_LOGIN_EMAIL", "").strip().lower()
 
@@ -216,9 +216,21 @@ TEMPLATES = [
 
 DATABASE_URL = os.getenv("DATABASE_URL", "").strip()
 
+if IS_VERCEL and not DATABASE_URL:
+    raise ImproperlyConfigured(
+        "DATABASE_URL must be configured in Vercel Environment Variables."
+    )
+
 if DATABASE_URL:
 
-    parsed_database_url = urlsplit(DATABASE_URL)
+    try:
+        parsed_database_url = urlsplit(DATABASE_URL)
+        database_host = parsed_database_url.hostname
+        database_port = parsed_database_url.port or 5432
+    except ValueError as error:
+        raise ImproperlyConfigured(
+            "DATABASE_URL must be a valid PostgreSQL connection URL."
+        ) from error
 
     if parsed_database_url.scheme not in ("postgres", "postgresql"):
         raise ImproperlyConfigured(
@@ -229,9 +241,9 @@ if DATABASE_URL:
         parsed_database_url.path.lstrip("/")
     )
 
-    if not database_name:
+    if not database_name or not database_host:
         raise ImproperlyConfigured(
-            "DATABASE_URL must contain a database name."
+            "DATABASE_URL must contain a database host and name."
         )
 
     database_query = parse_qs(parsed_database_url.query)
@@ -258,9 +270,9 @@ if DATABASE_URL:
 
             "PASSWORD": unquote(parsed_database_url.password or ""),
 
-            "HOST": parsed_database_url.hostname or "",
+            "HOST": database_host,
 
-            "PORT": parsed_database_url.port or 5432,
+            "PORT": database_port,
 
             "OPTIONS": {
                 "sslmode": sslmode,
@@ -437,6 +449,17 @@ CORS_ALLOWED_ORIGINS = env_list(
     "http://localhost:5173,http://127.0.0.1:5173",
 )
 
+for variable in (
+    "VERCEL_URL",
+    "VERCEL_PROJECT_PRODUCTION_URL",
+    "VERCEL_BRANCH_URL",
+):
+    host = os.getenv(variable)
+    if host:
+        origin = f"https://{normalize_host(host)}"
+        if origin not in CORS_ALLOWED_ORIGINS:
+            CORS_ALLOWED_ORIGINS.append(origin)
+
 CORS_ALLOW_CREDENTIALS = env_bool(
     "CORS_ALLOW_CREDENTIALS",
     False,
@@ -454,6 +477,7 @@ CSRF_TRUSTED_ORIGINS = env_list(
 for variable in (
     "VERCEL_URL",
     "VERCEL_PROJECT_PRODUCTION_URL",
+    "VERCEL_BRANCH_URL",
 ):
 
     host = os.getenv(variable)
