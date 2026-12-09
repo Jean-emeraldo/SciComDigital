@@ -10,6 +10,7 @@ import {
 import { articles, whyChooseUsImage } from "../data/images";
 import ArticleCard from "./ArticleCard";
 import { Link } from "react-router-dom";
+import Reveal from "./Reveal";
 
 const advantages = [
   {
@@ -51,7 +52,7 @@ export default function Articles() {
       <div className="mx-auto max-w-7xl px-6">
         <div className="grid gap-6 lg:grid-cols-12">
           {/* BLOC GAUCHE : Actualités & Annonces */}
-          <div className="flex flex-col justify-between rounded-2xl bg-gradient-to-br from-[#09182f] via-[#0c2142] to-[#081529] p-6 text-white shadow-lg lg:col-span-7">
+          <Reveal className="flex flex-col justify-between rounded-2xl bg-gradient-to-br from-[#09182f] via-[#0c2142] to-[#081529] p-6 text-white shadow-lg lg:col-span-7">
             <div className="flex items-center justify-between border-b border-white/10 pb-4">
               <div className="flex items-center gap-2.5">
                 <Megaphone className="h-5 w-5 text-amber-400" />
@@ -82,10 +83,10 @@ export default function Articles() {
                 ))}
               </div>
             </div>
-          </div>
+          </Reveal>
 
           {/* BLOC DROITE : Pourquoi nous choisir ? */}
-          <div className="relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-6 shadow-md lg:col-span-5">
+          <Reveal className="relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-6 shadow-md lg:col-span-5" delay={100}>
             <div className="pointer-events-none absolute inset-y-0 right-0 hidden w-2/5 sm:block">
               <img
                 src={whyChooseUsImage}
@@ -126,7 +127,7 @@ export default function Articles() {
                 })}
               </div>
             </div>
-          </div>
+          </Reveal>
         </div>
       </div>
     </section>

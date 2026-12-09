@@ -1,5 +1,9 @@
 @import "tailwindcss";
 
+* {
+  box-sizing: border-box;
+}
+
 html {
   scroll-behavior: smooth;
 }
@@ -16,4 +20,109 @@ body {
 #root {
   width: 100%;
   min-height: 100vh;
+}
+
+.hero-section {
+  isolation: isolate;
+}
+
+.hero-orb {
+  animation: orb-drift 9s ease-in-out infinite alternate;
+}
+
+.hero-reveal {
+  animation: hero-rise 700ms cubic-bezier(0.2, 0.75, 0.25, 1) both;
+}
+
+.hero-reveal--2 {
+  animation-delay: 100ms;
+}
+
+.hero-reveal--3 {
+  animation-delay: 180ms;
+}
+
+.hero-reveal--4 {
+  animation-delay: 250ms;
+}
+
+.hero-reveal--5 {
+  animation-delay: 330ms;
+}
+
+.reveal {
+  opacity: 0;
+  transform: translateY(22px);
+  transition:
+    opacity 650ms cubic-bezier(0.2, 0.75, 0.25, 1),
+    transform 650ms cubic-bezier(0.2, 0.75, 0.25, 1);
+}
+
+.reveal.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.reveal-stagger-grid > * {
+  opacity: 0;
+  transform: translateY(18px);
+  transition:
+    opacity 550ms ease,
+    transform 550ms cubic-bezier(0.2, 0.75, 0.25, 1);
+}
+
+.reveal-stagger-grid.is-visible > * {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.reveal-stagger-grid.is-visible > :nth-child(2) {
+  transition-delay: 80ms;
+}
+
+.reveal-stagger-grid.is-visible > :nth-child(3) {
+  transition-delay: 160ms;
+}
+
+.reveal-stagger-grid.is-visible > :nth-child(4) {
+  transition-delay: 240ms;
+}
+
+@keyframes hero-rise {
+  from {
+    opacity: 0;
+    transform: translateY(22px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes orb-drift {
+  from {
+    transform: translate3d(0, -8px, 0) scale(0.96);
+  }
+
+  to {
+    transform: translate3d(-18px, 12px, 0) scale(1.05);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  .reveal,
+  .reveal-stagger-grid > * {
+    opacity: 1;
+    transform: none;
+  }
 }

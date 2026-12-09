@@ -7,6 +7,7 @@ class Migration(migrations.Migration):
 
     dependencies = [
         ('services', '0002_publication_delete_service'),
+        ('publications', '0003_migrate_legacy_publications'),
     ]
 
     operations = [

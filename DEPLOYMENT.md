@@ -44,3 +44,83 @@ Vercel fournit automatiquement les variables d'URL utilisées par Django pour
 les hôtes autorisés et les origines CSRF. Les migrations Django doivent être
 appliquées à la base de production avant que l'API puisse servir correctement
 les données.
+
+## PostgreSQL local et migration depuis SQLite
+
+### Créer la base
+
+Dans pgAdmin, connectez-vous au serveur PostgreSQL local, ouvrez le Query Tool
+sur la base de maintenance `postgres`, puis exécutez
+[`backend/create_database.sql`](./backend/create_database.sql) seulement si
+`scicomdigital_db` n'existe pas déjà. La commande échoue si la base existe. Le
+rôle connecté devient propriétaire de la nouvelle base.
+
+Dans `backend/.env` (ne le remplacez pas s'il contient déjà votre configuration),
+configurez les identifiants du rôle propriétaire :
+
+```dotenv
+DATABASE_URL=
+DB_NAME=scicomdigital_db
+DB_USER=<votre_role_postgres>
+DB_PASSWORD=<votre_mot_de_passe>
+DB_HOST=127.0.0.1
+DB_PORT=5432
+```
+
+Le rôle doit avoir le droit de se connecter et de créer les tables. Ne stockez
+pas de vrais mots de passe dans le dépôt. Les mêmes variables sont documentées
+dans [`backend/.env.example`](./backend/.env.example).
+
+### Créer le schéma Django
+
+Depuis le dossier `backend`, activez l'environnement Python du projet, puis
+appliquez et vérifiez les migrations :
+
+```bash
+source venv/bin/activate
+python manage.py migrate
+python manage.py showmigrations
+```
+
+Sous Windows, activez plutôt `venv\Scripts\activate` dans PowerShell. Django
+choisit PostgreSQL lorsque `DATABASE_URL` ou `DB_NAME` est renseigné; laissez
+les deux vides pour utiliser `db.sqlite3`.
+
+### Transférer des données SQLite existantes
+
+Exportez les données depuis SQLite **avant** de pointer Django vers PostgreSQL.
+Les variables vides ci-dessous prennent le pas sur celles de `.env` et
+sélectionnent SQLite. La migration préalable crée les tables des applications
+avant l'export. Le fichier temporaire peut contenir des données personnelles et
+des mots de passe hachés : gardez-le hors du dépôt et supprimez-le après
+l'import.
+
+```bash
+cd backend
+DJANGO_DEBUG=True DATABASE_URL= DB_NAME= DB_USER= DB_PASSWORD= \
+  ./venv/bin/python manage.py migrate
+DJANGO_DEBUG=True DATABASE_URL= DB_NAME= DB_USER= DB_PASSWORD= \
+  ./venv/bin/python manage.py dumpdata \
+  --natural-foreign --natural-primary \
+  --exclude contenttypes --exclude auth.permission \
+  --exclude sessions --exclude admin.logentry \
+  --indent 2 > /tmp/scicom-data.json
+```
+
+Configurez ensuite `backend/.env` pour PostgreSQL, puis importez les données :
+
+```bash
+python manage.py migrate
+python manage.py loaddata /tmp/scicom-data.json
+```
+
+Dans la copie de `backend/db.sqlite3` examinée pour ce projet, il n'y a pas de
+tables applicatives ni d'utilisateurs : elle ne contient que les tables Django
+internes, sans données métier à transférer. Le transfert de données décrit
+ci-dessus ne sera utile que si vous disposez d'une autre base SQLite déjà
+alimentée.
+
+La migration Django `publications.0003` copie également les anciennes
+publications de l'application `services` vers la table actuelle `publications`
+avant que la migration suivante ne retire l'ancienne table. Les identifiants,
+contenus, images et dates sont conservés.

@@ -7,13 +7,14 @@ import {
   Target,
 } from "lucide-react";
 import { Link } from "react-router-dom";
+import Reveal from "./Reveal";
 
 export default function Features() {
   return (
     <section id="services" className="bg-[#f8fafc] pt-4 pb-16">
       <div className="mx-auto max-w-7xl px-6">
         {/* En-tête de section */}
-        <div className="text-center">
+        <Reveal className="text-center">
           <div className="inline-flex items-center gap-3 text-sm font-semibold text-slate-600">
             <span className="h-0.5 w-8 rounded-full bg-[#10d4a4]" />
             <span>Nos Services</span>
@@ -22,10 +23,10 @@ export default function Features() {
           <h2 className="mt-1.5 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl lg:text-4xl">
             Des solutions complètes pour vos besoins
           </h2>
-        </div>
+        </Reveal>
 
         {/* Grille des 4 cartes */}
-        <div className="mt-10 grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+        <Reveal className="reveal-stagger-grid mt-10 grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
           {/* Carte 1 : Traitements Scientifiques */}
           <div className="group relative overflow-hidden rounded-2xl border border-blue-100 bg-gradient-to-br from-white via-[#f3f8ff] to-[#e4f0ff] p-5 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-md">
             <div className="relative z-10 flex items-start gap-3.5">
@@ -180,7 +181,7 @@ export default function Features() {
               </span>
             </div>
           </div>
-        </div>
+        </Reveal>
       </div>
     </section>
   );

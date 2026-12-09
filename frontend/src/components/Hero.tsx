@@ -5,24 +5,25 @@ export default function Hero() {
   return (
     <section
       id="accueil"
-      className="relative overflow-hidden bg-[#061224] bg-cover bg-center pt-12 pb-28 text-white lg:min-h-[640px] lg:pt-20 lg:pb-36"
+      className="hero-section relative overflow-hidden bg-[#061224] bg-cover bg-center pt-12 pb-28 text-white lg:min-h-[640px] lg:pt-20 lg:pb-36"
       style={{ backgroundImage: `url(${heroImage})` }}
     >
       {/* Dégradé sombre asymétrique pour assurer la lisibilité du texte à gauche tout en révélant le visuel à droite */}
       <div className="absolute inset-0 bg-gradient-to-r from-[#051020]/95 via-[#071832]/80 to-transparent" />
       <div className="absolute inset-0 bg-gradient-to-t from-[#051020]/70 via-transparent to-[#051020]/40" />
+      <div aria-hidden="true" className="hero-orb pointer-events-none absolute right-[8%] top-[18%] h-56 w-56 rounded-full bg-[#10d4a4]/20 blur-3xl sm:h-72 sm:w-72" />
 
       {/* Contenu principal */}
       <div className="relative z-10 mx-auto max-w-7xl px-6">
         <div className="max-w-2xl">
           {/* Badge pilule supérieur */}
-          <div className="inline-flex items-center gap-2 rounded-full border border-[#10d4a4]/40 bg-[#0d3b3e]/70 px-4 py-1.5 text-xs font-medium text-[#34f5c5] shadow-[0_0_20px_rgba(16,212,164,0.2)] backdrop-blur-sm sm:text-sm">
+          <div className="hero-reveal inline-flex items-center gap-2 rounded-full border border-[#10d4a4]/40 bg-[#0d3b3e]/70 px-4 py-1.5 text-xs font-medium text-[#34f5c5] shadow-[0_0_20px_rgba(16,212,164,0.2)] backdrop-blur-sm sm:text-sm">
             <Rocket className="h-4 w-4 text-[#10d4a4]" />
             <span>Innovons ensemble pour un monde connecté</span>
           </div>
 
           {/* Titre principal bicolore */}
-          <h1 className="mt-6 text-5xl font-extrabold tracking-tight sm:text-6xl lg:text-7xl">
+          <h1 className="hero-reveal hero-reveal--2 mt-6 text-5xl font-extrabold tracking-tight sm:text-6xl lg:text-7xl">
             <span className="text-white">SciCom </span>
             <span className="bg-gradient-to-r from-[#10d4a4] to-[#00b4d8] bg-clip-text text-transparent">
               Digital
@@ -30,19 +31,19 @@ export default function Hero() {
           </h1>
 
           {/* Accroche principale */}
-          <p className="mt-5 text-xl font-semibold leading-snug text-white sm:text-2xl lg:text-[26px]">
+          <p className="hero-reveal hero-reveal--3 mt-5 text-xl font-semibold leading-snug text-white sm:text-2xl lg:text-[26px]">
             Une plateforme intelligente pour le traitement des informations
             scientifiques et la gestion de votre communication digitale.
           </p>
 
           {/* Description secondaire */}
-          <p className="mt-4 max-w-xl text-base leading-relaxed text-slate-300 sm:text-lg">
+          <p className="hero-reveal hero-reveal--4 mt-4 max-w-xl text-base leading-relaxed text-slate-300 sm:text-lg">
             Analysez, communiquez, publiez et innovez avec la puissance de
             l'intelligence artificielle.
           </p>
 
           {/* Boutons d'action */}
-          <div className="mt-8 flex flex-wrap items-center gap-4">
+          <div className="hero-reveal hero-reveal--5 mt-8 flex flex-wrap items-center gap-4">
             <a
               href="#services"
               className="group inline-flex items-center gap-2.5 rounded-full bg-gradient-to-r from-[#10d4a4] to-[#1473e6] px-7 py-3.5 text-sm font-semibold text-white shadow-[0_8px_25px_rgba(16,212,164,0.35)] transition hover:brightness-110 active:scale-95 sm:text-base"
