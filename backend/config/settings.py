@@ -67,6 +67,8 @@ IS_VERCEL = env_bool("VERCEL", False)
 
 DEBUG = env_bool("DJANGO_DEBUG", not IS_VERCEL)
 
+ADMIN_LOGIN_EMAIL = os.getenv("ADMIN_LOGIN_EMAIL", "").strip().lower()
+
 
 # ============================================================
 # SECURITY
@@ -482,16 +484,6 @@ if not DEBUG:
     SECURE_CONTENT_TYPE_NOSNIFF = True
 
     X_FRAME_OPTIONS = "DENY"
-
-
-# ============================================================
-# GOOGLE OAUTH
-# ============================================================
-
-GOOGLE_OAUTH_CLIENT_ID = os.getenv(
-    "GOOGLE_OAUTH_CLIENT_ID",
-    "",
-)
 
 
 # ============================================================

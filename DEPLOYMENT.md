@@ -13,6 +13,7 @@ Dans **Vercel → Project → Settings → Environment Variables**, ajoutez :
 | `DJANGO_SECRET_KEY` | Une clé aléatoire privée (voir ci-dessous) |
 | `DJANGO_DEBUG` | `False` |
 | `DATABASE_URL` | L'URL de connexion PostgreSQL fournie par votre hébergeur de base de données |
+| `ADMIN_LOGIN_EMAIL` | L'adresse e-mail unique autorisée à se connecter comme administrateur |
 
 Ajoutez-les aux environnements Vercel concernés (**Production** et, si vous
 utilisez les déploiements de prévisualisation, **Preview**). Ne placez pas la
@@ -120,7 +121,48 @@ internes, sans données métier à transférer. Le transfert de données décrit
 ci-dessus ne sera utile que si vous disposez d'une autre base SQLite déjà
 alimentée.
 
+## Démarrer frontend et backend en local
+
+L'erreur Vite `ECONNREFUSED 127.0.0.1:8000` signifie que Django n'est pas
+démarré sur le port attendu par le proxy Vite. Dans deux terminaux distincts,
+depuis la racine du dépôt, lancez :
+
+```bash
+npm --prefix frontend run dev:backend
+npm --prefix frontend run dev
+```
+
+Le raccourci backend utilise `backend/venv` et démarre Django sur
+`127.0.0.1:8000`. Configurez d'abord PostgreSQL et les identifiants locaux
+dans `backend/.env`, puis gardez les deux terminaux ouverts pendant le
+développement.
+
 La migration Django `publications.0003` copie également les anciennes
 publications de l'application `services` vers la table actuelle `publications`
 avant que la migration suivante ne retire l'ancienne table. Les identifiants,
 contenus, images et dates sont conservés.
+
+## Configurer le compte administrateur
+
+La connexion au tableau de bord se fait par adresse e-mail et mot de passe.
+Après avoir configuré PostgreSQL, lancez depuis `backend` :
+
+Ajoutez d'abord l'adresse autorisée dans `backend/.env`, par exemple :
+
+```dotenv
+ADMIN_LOGIN_EMAIL=votre-adresse@example.com
+```
+
+Puis lancez la commande depuis la racine du dépôt :
+
+```bash
+./backend/venv/bin/python backend/manage.py configure_admin
+```
+
+La connexion refuse toute adresse différente de `ADMIN_LOGIN_EMAIL`. La
+commande configure l'unique compte administrateur actif avec cette adresse,
+puis demande le nouveau mot de passe deux fois avec saisie masquée. Django
+enregistre uniquement son empreinte sécurisée; email et mot de passe ne sont
+pas écrits dans le code ou les fichiers suivis par Git. Elle s'arrête si la
+base contient zéro ou plusieurs comptes administrateurs. Si vous êtes déjà
+dans `backend`, utilisez plutôt `./venv/bin/python manage.py configure_admin`.

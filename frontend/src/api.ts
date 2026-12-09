@@ -46,8 +46,25 @@ async function request<T>(
   const token = accessToken ?? sessionStorage.getItem(ACCESS_TOKEN_KEY);
   if (token) headers.set("Authorization", `Bearer ${token}`);
 
-  const response = await fetch(`${API_BASE_URL}${path}`, { ...options, headers });
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE_URL}${path}`, { ...options, headers });
+  } catch (error) {
+    if (error instanceof TypeError) {
+      throw new Error(
+        "Le serveur Django ne répond pas. Démarrez-le sur le port 8000 puis réessayez.",
+        { cause: error },
+      );
+    }
+    throw error;
+  }
   if (!response.ok) {
+    if (response.status === 502 || response.status === 504) {
+      throw new Error(
+        "Le serveur Django est arrêté ou injoignable. Démarrez-le avec « npm --prefix frontend run dev:backend », puis réessayez.",
+      );
+    }
+
     let message = `La requête a échoué (${response.status}).`;
     try {
       const body = await response.json() as ApiErrorBody;
@@ -64,13 +81,6 @@ export async function signInWithPassword(email: string, password: string) {
   return request<TokenPair>("/auth/login/", {
     method: "POST",
     body: JSON.stringify({ email, password }),
-  });
-}
-
-export async function signInWithGoogle(credential: string) {
-  return request<TokenPair>("/auth/google/", {
-    method: "POST",
-    body: JSON.stringify({ credential }),
   });
 }
 
