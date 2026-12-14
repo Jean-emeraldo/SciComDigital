@@ -13,3 +13,4 @@ frontend/dist/
 .env*
 !/.env.example
 !backend/.env.example
+node_modules/
