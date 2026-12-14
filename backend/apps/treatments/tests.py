@@ -6,6 +6,7 @@ from django.test import override_settings
 from rest_framework.test import APITestCase
 
 
+@override_settings(ADMIN_LOGIN_EMAIL="editor@example.com")
 class AssistantApiTests(APITestCase):
     def setUp(self):
         self.admin = get_user_model().objects.create_user(

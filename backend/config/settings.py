@@ -119,7 +119,7 @@ for variable in (
 INSTALLED_APPS = [
 
     # Django applications
-    "django.contrib.admin",
+    "apps.users.apps.RestrictedAdminConfig",
     "django.contrib.auth",
     "django.contrib.contenttypes",
     "django.contrib.sessions",
@@ -389,7 +389,7 @@ REST_FRAMEWORK = {
 
     "DEFAULT_PERMISSION_CLASSES": [
 
-        "rest_framework.permissions.IsAuthenticated",
+        "apps.users.permissions.IsConfiguredAdmin",
 
     ],
 
@@ -517,7 +517,7 @@ if not DEBUG:
 AI_API_KEY = os.getenv(
     "AI_API_KEY",
     "",
-)
+).strip()
 
 AI_API_BASE_URL = os.getenv(
     "AI_API_BASE_URL",

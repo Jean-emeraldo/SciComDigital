@@ -5,6 +5,7 @@ from django.contrib.auth import get_user_model
 from django.core.management import call_command
 from django.test import override_settings
 from rest_framework.test import APITestCase
+from rest_framework_simplejwt.tokens import RefreshToken
 
 
 @override_settings(ADMIN_LOGIN_EMAIL="admin@example.com")
@@ -73,6 +74,61 @@ class AdminLoginTests(APITestCase):
         )
 
         self.assertEqual(response.status_code, 404)
+
+    def test_only_configured_staff_can_open_django_admin(self):
+        self.client.force_login(self.admin)
+        allowed_response = self.client.get("/admin/")
+        self.assertEqual(allowed_response.status_code, 200)
+
+        other_admin = get_user_model().objects.create_user(
+            username="other-admin",
+            email="other-admin@example.com",
+            password="Correct-password-123",
+            is_staff=True,
+        )
+        self.client.force_login(other_admin)
+        denied_response = self.client.get("/admin/")
+
+        self.assertNotEqual(denied_response.status_code, 200)
+
+    def test_other_staff_cannot_sign_in_to_django_admin(self):
+        other_admin = get_user_model().objects.create_user(
+            username="other-admin",
+            email="other-admin@example.com",
+            password="Correct-password-123",
+            is_staff=True,
+        )
+        response = self.client.post(
+            "/admin/login/",
+            {"username": other_admin.username, "password": "Correct-password-123"},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertNotIn("_auth_user_id", self.client.session)
+
+    def test_only_configured_staff_can_refresh_tokens(self):
+        refresh = RefreshToken.for_user(self.admin)
+        allowed_response = self.client.post(
+            "/api/auth/token/refresh/",
+            {"refresh": str(refresh)},
+            format="json",
+        )
+        self.assertEqual(allowed_response.status_code, 200)
+
+        other_admin = get_user_model().objects.create_user(
+            username="other-admin",
+            email="other-admin@example.com",
+            password="Correct-password-123",
+            is_staff=True,
+        )
+        refresh = RefreshToken.for_user(other_admin)
+        denied_response = self.client.post(
+            "/api/auth/token/refresh/",
+            {"refresh": str(refresh)},
+            format="json",
+        )
+
+        self.assertEqual(denied_response.status_code, 401)
 
     def test_configure_admin_updates_email_and_hashes_password(self):
         new_password = "A-new-unique-admin-password-2026"

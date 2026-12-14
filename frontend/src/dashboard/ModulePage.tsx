@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowDownRight, ArrowRight, Plus, Search, Sparkles } from "lucide-react";
+import { ArrowRight, Plus, Search, Sparkles } from "lucide-react";
 import { sectionConfigs, type SectionKey } from "./dashboardData";
 import { fetchManagedPublications, type PublicPublication } from "../data/publications";
 
@@ -18,6 +18,7 @@ export default function ModulePage({ section }: { section: SectionKey }) {
   const [publications, setPublications] = useState<PublicPublication[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
+  const [searchQuery, setSearchQuery] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -33,6 +34,13 @@ export default function ModulePage({ section }: { section: SectionKey }) {
       });
     return () => { active = false; };
   }, [section]);
+
+  const visiblePublications = publications.filter((item) =>
+    `${item.title} ${item.description} ${item.channel}`
+      .toLocaleLowerCase("fr")
+      .includes(searchQuery.trim().toLocaleLowerCase("fr")),
+  );
+  const publishedCount = publications.filter((item) => item.status === "En ligne").length;
 
   return (
     <div className="space-y-7">
@@ -56,9 +64,8 @@ export default function ModulePage({ section }: { section: SectionKey }) {
         <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
           <div className="flex items-start justify-between">
             <div className={`flex h-11 w-11 items-center justify-center rounded-xl ${styles.icon}`}><Icon className="h-5 w-5" /></div>
-            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700"><ArrowDownRight className="h-3 w-3" /> 12,8%</span>
           </div>
-          <p className="mt-5 text-3xl font-bold text-slate-900">{isLoading ? "…" : publications.length}</p>
+          <p className="mt-5 text-3xl font-bold text-slate-900">{isLoading ? "…" : publishedCount}</p>
           <p className="mt-1 text-sm text-slate-500">{config.metricLabel}</p>
         </article>
         <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
@@ -77,20 +84,20 @@ export default function ModulePage({ section }: { section: SectionKey }) {
           <div><h2 className="font-bold text-slate-900">Activité récente</h2><p className="mt-1 text-xs text-slate-500">Suivez et gérez vos derniers contenus.</p></div>
           <label className="relative block sm:w-64">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-            <input aria-label={`Rechercher dans ${config.title}`} placeholder="Rechercher..." className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-9 pr-3 text-sm outline-none transition focus:border-emerald-400 focus:bg-white" />
+            <input aria-label={`Rechercher dans ${config.title}`} value={searchQuery} onChange={(event) => setSearchQuery(event.target.value)} placeholder="Rechercher..." className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-9 pr-3 text-sm outline-none transition focus:border-emerald-400 focus:bg-white" />
           </label>
         </div>
         {loadError && <p role="alert" className="border-b border-amber-100 bg-amber-50 px-5 py-3 text-sm text-amber-800">Impossible de charger les contenus : {loadError}</p>}
         <div className="divide-y divide-slate-100">
-          {publications.map((item, index) => (
-            <article key={item.title} className="flex flex-col gap-3 px-5 py-4 transition hover:bg-slate-50/70 sm:flex-row sm:items-center">
+          {visiblePublications.map((item) => (
+            <article key={item.id} className="flex flex-col gap-3 px-5 py-4 transition hover:bg-slate-50/70 sm:flex-row sm:items-center">
               <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${styles.icon}`}><Icon className="h-4 w-4" /></div>
               <div className="min-w-0 flex-1"><h3 className="truncate text-sm font-semibold text-slate-800">{item.title}</h3><p className="mt-1 truncate text-xs text-slate-500">{item.description}</p></div>
-              <span className={`w-fit rounded-full px-2.5 py-1 text-[11px] font-semibold ${index === 0 ? styles.badge : "bg-slate-100 text-slate-600"}`}>En ligne</span>
+              <span className={`w-fit rounded-full px-2.5 py-1 text-[11px] font-semibold ${item.status === "En ligne" ? styles.badge : item.status === "Programmée" ? "bg-amber-50 text-amber-700" : "bg-slate-100 text-slate-600"}`}>{item.status ?? "En ligne"}</span>
               <span className="text-xs text-slate-400 sm:w-32 sm:text-right">{item.date}</span>
             </article>
           ))}
-          {!isLoading && !loadError && publications.length === 0 && <p className="px-5 py-10 text-center text-sm text-slate-500">Aucun contenu dans cette rubrique pour le moment.</p>}
+          {!isLoading && !loadError && visiblePublications.length === 0 && <p className="px-5 py-10 text-center text-sm text-slate-500">{searchQuery ? "Aucun contenu ne correspond à cette recherche." : "Aucun contenu dans cette rubrique pour le moment."}</p>}
         </div>
       </section>
     </div>

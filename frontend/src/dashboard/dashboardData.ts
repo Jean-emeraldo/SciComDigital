@@ -84,7 +84,7 @@ export const sectionConfigs: Record<SectionKey, SectionConfig> = {
     icon: Share2,
     action: "Créer une publication",
     count: "8",
-    metricLabel: "Publications ce mois",
+    metricLabel: "Publications publiées",
     accent: "amber",
     status: "Publié",
     publicationNoun: "publication sociale",

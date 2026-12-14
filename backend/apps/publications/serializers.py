@@ -1,3 +1,4 @@
+from django.utils import timezone
 from rest_framework import serializers
 
 from .models import Publication
@@ -12,6 +13,7 @@ class PublicationSerializer(serializers.ModelSerializer):
         required=False,
     )
     date = serializers.DateTimeField(source="display_date", read_only=True)
+    is_scheduled = serializers.SerializerMethodField()
 
     class Meta:
         model = Publication
@@ -24,10 +26,12 @@ class PublicationSerializer(serializers.ModelSerializer):
             "image_url",
             "date",
             "published_at",
+            "is_published",
+            "is_scheduled",
             "kind",
             "channel",
         )
-        read_only_fields = ("id", "date")
+        read_only_fields = ("id", "date", "is_published", "is_scheduled")
 
     def validate_image_upload(self, image):
         if image.size > 5 * 1024 * 1024:
@@ -40,6 +44,13 @@ class PublicationSerializer(serializers.ModelSerializer):
             image_url = publication.image.url
             return request.build_absolute_uri(image_url) if request else image_url
         return publication.image_url
+
+    def get_is_scheduled(self, publication):
+        return bool(
+            publication.is_published
+            and publication.published_at
+            and publication.published_at > timezone.now()
+        )
 
 
 class ImportedPublicationSerializer(serializers.Serializer):

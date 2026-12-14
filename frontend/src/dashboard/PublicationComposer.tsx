@@ -22,6 +22,9 @@ export default function PublicationComposer({ section }: { section: SectionKey }
   const [imageName, setImageName] = useState("");
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [isScheduled, setIsScheduled] = useState(false);
+  const scheduledFor = publishDate ? new Date(publishDate) : null;
 
   const toggleChannel = (channel: string) => {
     setChannels((current) => current.includes(channel) ? current.filter((item) => item !== channel) : [...current, channel]);
@@ -62,14 +65,16 @@ export default function PublicationComposer({ section }: { section: SectionKey }
   };
 
   const savePublication = async () => {
+    if (isSaving) return;
     const kinds: Record<SectionKey, PublicationKind> = {
       annonces: "Annonce",
       campagnes: "Campagne",
       traitements: "Traitement scientifique",
       "reseaux-sociaux": "Réseaux sociaux",
     };
+    setIsSaving(true);
     try {
-      await createPublicPublication({
+      const created = await createPublicPublication({
         title: title.trim() || config.action,
         description: content,
         kind: kinds[section],
@@ -77,10 +82,13 @@ export default function PublicationComposer({ section }: { section: SectionKey }
         image_url: image.startsWith("https://") || image.startsWith("http://") ? image : "",
         published_at: publishDate ? new Date(publishDate).toISOString() : undefined,
       }, imageFile);
+      setIsScheduled(created.is_scheduled ?? false);
       setSaved(true);
       setError("");
     } catch (caught) {
       setError(caught instanceof Error ? `Impossible d'enregistrer ce contenu : ${caught.message}` : "Impossible d'enregistrer ce contenu.");
+    } finally {
+      setIsSaving(false);
     }
   };
 
@@ -112,7 +120,7 @@ export default function PublicationComposer({ section }: { section: SectionKey }
           <div className="mx-auto max-w-xl text-center">
             <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700"><Check className="h-7 w-7" /></span>
             <h2 className="mt-5 text-2xl font-bold text-slate-900">Votre contenu est prêt</h2>
-            <p className="mt-2 text-sm leading-relaxed text-slate-600">« {title || config.publicationNoun} » a été enregistré sur le serveur et apparaît dans les publications publiques. La diffusion sur les réseaux sociaux doit être configurée séparément.</p>
+            <p className="mt-2 text-sm leading-relaxed text-slate-600">{isScheduled ? <>« {title || config.publicationNoun} » est programmé pour le {scheduledFor?.toLocaleString("fr-FR")} et apparaîtra dans les publications publiques à cette date.</> : <>« {title || config.publicationNoun} » est publié dans la rubrique {config.title.toLowerCase()} et apparaît dans les publications publiques.</>} La diffusion automatique sur les réseaux sociaux doit être configurée séparément.</p>
             <div className="mt-6 flex flex-wrap justify-center gap-3">
               <button type="button" onClick={() => { setSaved(false); setStep(2); }} className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50">Modifier le contenu</button>
               <Link to={`/dashboard/${section}`} className="rounded-xl bg-[#0f766e] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#0b625b]">Retour à {config.title.toLowerCase()}</Link>
@@ -173,7 +181,7 @@ export default function PublicationComposer({ section }: { section: SectionKey }
               {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
               <div className="flex flex-wrap justify-between gap-3 border-t border-slate-100 pt-5">
                 <button type="button" onClick={() => setStep(1)} className="rounded-xl border border-slate-200 px-4 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-50">Retour à la rédaction</button>
-                <button type="button" onClick={savePublication} className="inline-flex items-center gap-2 rounded-xl bg-[#0f766e] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#0b625b]"><Check className="h-4 w-4" /> Confirmer le contenu</button>
+                <button type="button" onClick={savePublication} disabled={isSaving} className="inline-flex items-center gap-2 rounded-xl bg-[#0f766e] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#0b625b] disabled:cursor-wait disabled:opacity-60"><Check className="h-4 w-4" /> {isSaving ? "Enregistrement..." : "Confirmer le contenu"}</button>
               </div>
             </section>
           )}

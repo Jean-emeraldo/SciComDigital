@@ -2,7 +2,14 @@ from django.conf import settings
 from django.contrib.auth import get_user_model
 from rest_framework import serializers
 from rest_framework.exceptions import AuthenticationFailed
-from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
+from rest_framework_simplejwt.exceptions import TokenError
+from rest_framework_simplejwt.serializers import (
+    TokenObtainPairSerializer,
+    TokenRefreshSerializer,
+)
+from rest_framework_simplejwt.settings import api_settings
+
+from .permissions import is_configured_admin
 
 
 class AdminTokenObtainPairSerializer(TokenObtainPairSerializer):
@@ -38,3 +45,23 @@ class AdminTokenObtainPairSerializer(TokenObtainPairSerializer):
             "name": self.user.get_full_name() or self.user.get_username(),
         }
         return data
+
+
+class AdminTokenRefreshSerializer(TokenRefreshSerializer):
+    def validate(self, attrs):
+        try:
+            refresh = self.token_class(attrs["refresh"])
+        except TokenError as error:
+            raise AuthenticationFailed(
+                "Le jeton de renouvellement est invalide."
+            ) from error
+
+        user_id = refresh.payload.get(api_settings.USER_ID_CLAIM)
+        user_model = get_user_model()
+        user = user_model._default_manager.filter(
+            **{api_settings.USER_ID_FIELD: user_id}
+        ).first()
+        if not is_configured_admin(user):
+            raise AuthenticationFailed("Le jeton de renouvellement est invalide.")
+
+        return super().validate(attrs)

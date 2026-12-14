@@ -8,6 +8,8 @@ from rest_framework.response import Response
 from rest_framework.throttling import UserRateThrottle
 from rest_framework.views import APIView
 
+from apps.users.permissions import IsConfiguredAdmin
+
 from .models import Publication
 from .serializers import ImportedPublicationSerializer, PublicationSerializer
 
@@ -27,7 +29,7 @@ class PublicationListCreateView(generics.ListCreateAPIView):
     def get_permissions(self):
         if self.request.method == "GET":
             return [permissions.AllowAny()]
-        return [permissions.IsAdminUser()]
+        return [IsConfiguredAdmin()]
 
     def perform_create(self, serializer):
         serializer.save(
@@ -41,8 +43,17 @@ class PublicationListCreateView(generics.ListCreateAPIView):
         )
 
 
+class ManagedPublicationListView(generics.ListAPIView):
+    serializer_class = PublicationSerializer
+    permission_classes = (IsConfiguredAdmin,)
+    throttle_classes = (UserRateThrottle,)
+
+    def get_queryset(self):
+        return Publication.objects.all().order_by("-created_at")
+
+
 class ImportLegacyPublicationsView(APIView):
-    permission_classes = (permissions.IsAdminUser,)
+    permission_classes = (IsConfiguredAdmin,)
     throttle_classes = (UserRateThrottle,)
 
     def post(self, request):

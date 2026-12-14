@@ -17,6 +17,7 @@ export interface PublicPublication {
   date: string;
   kind: PublicationKind;
   channel: string;
+  status?: "En ligne" | "Programmée" | "Brouillon";
 }
 
 const existingNews: PublicPublication[] = articles.map((article) => ({
@@ -108,6 +109,11 @@ function fromRecord(publication: PublicationRecord): PublicPublication {
       ? publication.date
       : new Date(publication.date).toLocaleDateString("fr-FR"),
     kind: publication.kind as PublicationKind,
+    status: !publication.is_published
+      ? "Brouillon"
+      : publication.is_scheduled
+        ? "Programmée"
+        : "En ligne",
   };
 }
 
@@ -117,7 +123,7 @@ export async function fetchAllPublications(): Promise<PublicPublication[]> {
 }
 
 export async function fetchManagedPublications(): Promise<PublicPublication[]> {
-  const publications = await fetchBackendPublications();
+  const publications = await fetchBackendPublications(true);
   return publications.map(fromRecord);
 }
 

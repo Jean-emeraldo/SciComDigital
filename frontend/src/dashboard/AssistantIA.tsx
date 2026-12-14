@@ -4,7 +4,7 @@ import { askAssistant } from "../data/publications";
 
 const suggestions = [
   { icon: FileText, label: "Résumer un article scientifique" },
-  { icon: Lightbulb, label: "Trouver des idées de publication" },
+  { icon: Lightbulb, label: "Construire un plan de communication" },
   { icon: WandSparkles, label: "Améliorer mon texte" },
 ];
 
@@ -40,7 +40,7 @@ export default function AssistantIA() {
         <div className="bg-gradient-to-r from-[#071326] to-[#0c554b] px-6 py-8 text-white sm:px-9">
           <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/10 text-[#53e8c1]"><Bot className="h-6 w-6" /></div>
           <h2 className="mt-5 text-2xl font-bold">Bonjour, que souhaitez-vous préparer ?</h2>
-          <p className="mt-2 max-w-xl text-sm leading-relaxed text-slate-300">Résumez, reformulez ou imaginez vos prochaines prises de parole. Votre contenu reste sous votre contrôle.</p>
+          <p className="mt-2 max-w-xl text-sm leading-relaxed text-slate-300">Je vous guide pas à pas pour préparer une campagne, vulgariser un résultat ou améliorer un texte. Je ne consulte pas vos données : partagez uniquement les éléments nécessaires.</p>
         </div>
         <div className="p-5 sm:p-8">
           <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">Commencer avec une idée</p>

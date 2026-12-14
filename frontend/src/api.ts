@@ -17,6 +17,9 @@ export interface PublicationRecord {
   date: string;
   kind: string;
   channel: string;
+  published_at?: string | null;
+  is_published?: boolean;
+  is_scheduled?: boolean;
 }
 
 interface PublicationPage {
@@ -40,7 +43,11 @@ async function request<T>(
   accessToken?: string,
 ): Promise<T> {
   const headers = new Headers(options.headers);
-  if (options.body && !headers.has("Content-Type")) {
+  const isFormDataBody =
+    typeof FormData !== "undefined" && options.body instanceof FormData;
+  if (isFormDataBody) {
+    headers.delete("Content-Type");
+  } else if (options.body && !headers.has("Content-Type")) {
     headers.set("Content-Type", "application/json");
   }
   const token = accessToken ?? sessionStorage.getItem(ACCESS_TOKEN_KEY);
@@ -151,13 +158,15 @@ export async function authenticatedRequest<T>(
   }
 }
 
-export async function fetchPublications(): Promise<PublicationRecord[]> {
+export async function fetchPublications(managed = false): Promise<PublicationRecord[]> {
   const publications: PublicationRecord[] = [];
-  let nextPath: string | null = "/publications/";
+  let nextPath: string | null = managed ? "/publications/managed/" : "/publications/";
   const apiUrl = new URL(API_BASE_URL, window.location.origin);
 
   while (nextPath) {
-    const page: PublicationPage = await request<PublicationPage>(nextPath);
+    const page: PublicationPage = managed
+      ? await authenticatedRequest<PublicationPage>(nextPath)
+      : await request<PublicationPage>(nextPath);
     publications.push(...page.results);
     if (!page.next) {
       nextPath = null;

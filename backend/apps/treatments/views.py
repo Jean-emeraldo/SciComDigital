@@ -3,10 +3,12 @@ from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
 from django.conf import settings
-from rest_framework import permissions, serializers, status
+from rest_framework import serializers, status
 from rest_framework.response import Response
 from rest_framework.throttling import UserRateThrottle
 from rest_framework.views import APIView
+
+from apps.users.permissions import IsConfiguredAdmin
 
 
 class ChatRequestSerializer(serializers.Serializer):
@@ -31,7 +33,7 @@ class ChatRequestSerializer(serializers.Serializer):
 
 
 class AssistantChatView(APIView):
-    permission_classes = (permissions.IsAdminUser,)
+    permission_classes = (IsConfiguredAdmin,)
     throttle_classes = (UserRateThrottle,)
 
     def post(self, request):
@@ -42,7 +44,8 @@ class AssistantChatView(APIView):
                 {
                     "detail": (
                         "L'assistant IA n'est pas configuré. "
-                        "Ajoutez AI_API_KEY dans backend/.env."
+                        "Ajoutez AI_API_KEY dans backend/.env ou dans les variables "
+                        "d'environnement du déploiement, puis redémarrez Django."
                     )
                 },
                 status=status.HTTP_503_SERVICE_UNAVAILABLE,
@@ -52,9 +55,12 @@ class AssistantChatView(APIView):
             {
                 "role": "system",
                 "content": (
-                    "Tu es l'assistant éditorial de SciCom Digital. "
-                    "Réponds en français, avec clarté et précision. "
-                    "N'invente pas de faits scientifiques ; signale les incertitudes."
+                    "Tu es le guide éditorial de SciCom Digital. "
+                    "Aide l'utilisateur pas à pas à préparer des communications "
+                    "scientifiques, des campagnes et des publications. "
+                    "Réponds en français, avec clarté et précision ; pose une question "
+                    "si le contexte manque. N'invente pas de faits scientifiques et "
+                    "signale les incertitudes."
                 ),
             },
             *serializer.validated_data.get("history", []),
