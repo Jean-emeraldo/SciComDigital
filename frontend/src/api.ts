@@ -37,10 +37,20 @@ interface ApiErrorBody {
   detail?: string;
 }
 
+class ApiRequestError extends Error {
+  readonly status: number;
+
+  constructor(message: string, status: number) {
+    super(message);
+    this.name = "ApiRequestError";
+    this.status = status;
+  }
+}
+
 async function request<T>(
   path: string,
   options: RequestInit = {},
-  accessToken?: string,
+  accessToken?: string | null,
 ): Promise<T> {
   const headers = new Headers(options.headers);
   const isFormDataBody =
@@ -50,7 +60,9 @@ async function request<T>(
   } else if (options.body && !headers.has("Content-Type")) {
     headers.set("Content-Type", "application/json");
   }
-  const token = accessToken ?? sessionStorage.getItem(ACCESS_TOKEN_KEY);
+  const token = accessToken === null
+    ? null
+    : accessToken ?? sessionStorage.getItem(ACCESS_TOKEN_KEY);
   if (token) headers.set("Authorization", `Bearer ${token}`);
 
   let response: Response;
@@ -79,7 +91,7 @@ async function request<T>(
     ) {
       message = `Le service est temporairement indisponible (HTTP ${response.status}). Réessayez plus tard.`;
     }
-    throw new Error(message);
+    throw new ApiRequestError(message, response.status);
   }
   return response.json() as Promise<T>;
 }
@@ -88,7 +100,7 @@ export async function signInWithPassword(email: string, password: string) {
   return request<TokenPair>("/auth/login/", {
     method: "POST",
     body: JSON.stringify({ email, password }),
-  });
+  }, null);
 }
 
 export function saveTokenPair(tokens: TokenPair) {
@@ -133,6 +145,7 @@ async function refreshAccessToken(): Promise<string | null> {
     const tokens = await request<{ access: string; refresh?: string }>(
       "/auth/token/refresh/",
       { method: "POST", body: JSON.stringify({ refresh }) },
+      null,
     );
     sessionStorage.setItem(ACCESS_TOKEN_KEY, tokens.access);
     if (tokens.refresh) sessionStorage.setItem(REFRESH_TOKEN_KEY, tokens.refresh);
@@ -151,7 +164,7 @@ export async function authenticatedRequest<T>(
   try {
     return await request<T>(path, options, initialToken);
   } catch (error) {
-    if (!(error instanceof Error) || !error.message.includes("(401)")) throw error;
+    if (!(error instanceof ApiRequestError) || error.status !== 401) throw error;
     const renewedToken = await refreshAccessToken();
     if (!renewedToken) throw error;
     return request<T>(path, options, renewedToken);
