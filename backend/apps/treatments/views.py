@@ -89,12 +89,33 @@ class AssistantChatView(APIView):
                 raise ValueError("Empty completion")
         except HTTPError as error:
             if error.code in (401, 403):
-                return Response(
-                    {"detail": "Le fournisseur IA a refusé la clé ou le modèle configuré."},
-                    status=status.HTTP_502_BAD_GATEWAY,
+                detail = "Le fournisseur IA a refusé la clé ou le modèle configuré."
+            elif error.code == 400:
+                detail = (
+                    "Le fournisseur IA a rejeté la demande. Vérifiez que le modèle "
+                    "configuré est disponible et compatible."
+                )
+            elif error.code == 404:
+                detail = (
+                    "L'URL ou le modèle du fournisseur IA est introuvable. Vérifiez "
+                    "AI_API_BASE_URL et AI_MODEL."
+                )
+            elif error.code == 429:
+                detail = (
+                    "Le quota ou la limite de requêtes Gemini est atteint. Vérifiez "
+                    "les quotas et la facturation du projet Google AI Studio."
+                )
+            elif error.code >= 500:
+                detail = (
+                    f"Le fournisseur IA rencontre une panne temporaire "
+                    f"(HTTP {error.code}). Réessayez plus tard."
+                )
+            else:
+                detail = (
+                    f"Le fournisseur IA a refusé la demande (HTTP {error.code})."
                 )
             return Response(
-                {"detail": "Le fournisseur IA n'a pas pu traiter la demande."},
+                {"detail": detail},
                 status=status.HTTP_502_BAD_GATEWAY,
             )
         except (URLError, TimeoutError):

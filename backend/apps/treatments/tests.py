@@ -1,4 +1,5 @@
 import json
+from urllib.error import HTTPError
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
@@ -61,3 +62,18 @@ class AssistantApiTests(APITestCase):
         provider_request = urlopen.call_args.args[0]
         self.assertEqual(provider_request.full_url, "https://ai.example/v1/chat/completions")
         self.assertEqual(provider_request.get_header("Authorization"), "Bearer test-key")
+
+    @override_settings(AI_API_KEY="test-key")
+    @patch(
+        "apps.treatments.views.urlopen",
+        side_effect=HTTPError("https://ai.example", 429, "Too Many Requests", None, None),
+    )
+    def test_chat_explains_provider_quota_errors(self, urlopen):
+        response = self.client.post(
+            "/api/assistant/chat/",
+            {"message": "Bonjour"},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 502)
+        self.assertIn("quota", response.data["detail"])
