@@ -519,14 +519,14 @@ AI_API_KEY = os.getenv(
     "",
 ).strip()
 
-AI_API_BASE_URL = os.getenv(
-    "AI_API_BASE_URL",
-    "https://generativelanguage.googleapis.com/v1beta/openai",
-).rstrip("/")
+AI_API_BASE_URL = (
+    os.getenv("AI_API_BASE_URL", "").strip().rstrip("/")
+    or "https://generativelanguage.googleapis.com/v1beta/openai"
+)
 
-AI_MODEL = os.getenv(
-    "AI_MODEL",
-    "gemini-2.5-flash",
+AI_MODEL = (
+    os.getenv("AI_MODEL", "").strip()
+    or "gemini-3.5-flash-lite"
 )
 
 AI_TIMEOUT_SECONDS = int(
