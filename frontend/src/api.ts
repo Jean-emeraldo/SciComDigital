@@ -66,18 +66,18 @@ async function request<T>(
     throw error;
   }
   if (!response.ok) {
-    if (response.status === 502 || response.status === 504) {
-      throw new Error(
-        "Le serveur Django est arrêté ou injoignable. Démarrez-le avec « npm --prefix frontend run dev:backend », puis réessayez.",
-      );
-    }
-
     let message = `La requête a échoué (${response.status}).`;
     try {
       const body = await response.json() as ApiErrorBody;
       if (typeof body.detail === "string") message = body.detail;
     } catch {
       // Keep the HTTP status message when the server does not return JSON.
+    }
+    if (
+      (response.status === 502 || response.status === 504) &&
+      message === `La requête a échoué (${response.status}).`
+    ) {
+      message = `Le service est temporairement indisponible (HTTP ${response.status}). Réessayez plus tard.`;
     }
     throw new Error(message);
   }
